@@ -172,7 +172,7 @@ test("benchmark coverage, categories and pages follow the selected run", async (
   await page.goto(`${baseURL}/bench.html`);
   await expect(page.locator("body")).toHaveAttribute("data-benchmark-state", "ready");
   await expect(page.locator('[data-stat="benches"]')).toHaveText("1,319");
-  await expect(page.locator('[data-stat="builds"]')).toHaveText("2,854");
+  await expect(page.locator('[data-stat="builds"]')).toHaveText("2,982");
   await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "1280");
   await expect(page.locator(".bench")).toHaveCount(12);
   await page.locator("#bench-category").selectOption("seating/armchairs");
@@ -186,11 +186,13 @@ test("benchmark coverage, categories and pages follow the selected run", async (
   await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "241");
   await page.locator('#bench-models [data-model="claude-fable-5"]').click();
   await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "14");
+  await page.locator('#bench-models [data-model="claude-opus-5-5"]').click();
+  await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "128");
   await page.locator("#bench-clear").click();
   await page.locator("#bench-comparisons-only").check();
-  await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "216");
+  await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "272");
   await page.locator("#bench-all-models").click();
-  await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "255");
+  await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "311");
 });
 
 test("search preserves distinct references and shows rear views and historical notes", async ({ page }) => {
@@ -243,10 +245,26 @@ test("benchmark builds retain interactive previews and downloads", async ({ page
   await expect(dialog).toBeHidden();
 });
 
+test("Opus 5.5 builds sit beside the other models and open in 3D", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(`${baseURL}/bench.html?model=claude-opus-5-5&q=TLP-0001`);
+  const lamp = page.locator("#bench-aged-brass-green-glass-banker-table-lamp");
+  await expect(lamp).toBeVisible();
+  await expect(lamp.locator(".tile-build")).toHaveCount(4);
+  await expect(lamp.locator(".tile-build").first()).toHaveAttribute("data-model", "claude-opus-5-5");
+  await expect.poll(() => lamp.locator('.tile-build[data-model="claude-opus-5-5"] img').evaluate(im => im.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#bench-run-links")).toContainText("Opus 5.5 run report");
+  await page.locator('.tile-build[data-asset-id="TLP-5001"]').click();
+  const dialog = page.locator("#bench-viewer");
+  await expect(page.locator("#bench-viewer-title")).toContainText("Claude Opus 5.5");
+  await expect.poll(() => dialog.getAttribute("data-state"), {timeout:60000}).toBe("ready");
+  await page.locator("#bench-viewer-close").click();
+});
+
 test("the landing page routes to the reorganized benchmark", async ({ page }) => {
   await page.goto(baseURL);
   await expect(page.locator('[data-stat="benches"]')).toHaveText("1,319");
-  await expect(page.locator('[data-stat="bench-models"]')).toHaveText("4");
+  await expect(page.locator('[data-stat="bench-models"]')).toHaveText("5");
   await page.locator(".bench-band-card a.button").click();
   await expect(page.locator("#benches")).toHaveAttribute("data-result-count", "1280");
 });

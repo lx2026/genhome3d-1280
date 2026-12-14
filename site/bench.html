@@ -63,7 +63,7 @@
       <div><p class="eyebrow">Reading the benchmark</p><h2 id="benchmark-method-title">The objects are shared.<br />The runs have context.</h2></div>
       <div class="method-notes">
         <p><strong>Reference and scale.</strong> Model builds are grouped by their shared source image and declared dimensions. The render, rear view, geometry totals, and downloadable USDZ let you inspect each result.</p>
-        <p><strong>Different workflows.</strong> Astra used a coordinated batch on DGX Spark; the Sol baseline also used shared category builders. Opus and Fable used individual build workflows. Astra’s full elapsed time includes an overnight usage-limit interruption. These timings describe this run and are not directly comparable across models.</p>
+        <p><strong>Different workflows.</strong> Astra used a coordinated batch on DGX Spark; the Sol baseline also used shared category builders. Opus 5 and Fable used individual build workflows. Opus 5.5 built the first two objects of each category, 64 agents at a time with a shared Blender kit, and a second agent corrected each build against its picture. Astra’s full elapsed time includes an overnight usage-limit interruption. These timings describe this run and are not directly comparable across models.</p>
         <p><strong>What the checks mean.</strong> Automatic checks cover files, packages, measurements, and placement. They do not establish visual fidelity. Historical Opus findings, where retained in the details, are labeled as AI audit notes.</p>
         <div class="method-links" id="bench-run-links"><a href="https://github.com/lx2026/genhome3d-1280/blob/main/METHOD.md">Read the method ↗</a></div>
       </div>

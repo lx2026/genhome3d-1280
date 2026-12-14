@@ -386,7 +386,7 @@ const renderCoverage = () => {
     if (!models.has(id)) models.set(id, { id, name: entry.model, builds: 0, comparisons: new Set(), categories: new Set() });
     const model = models.get(id); model.builds += 1; model.comparisons.add(bench.id); model.categories.add(bench.category_path);
   }));
-  const order = ["gpt-6-astra", "gpt-5-6-sol", "claude-opus-5", "claude-fable-5"];
+  const order = ["gpt-6-astra", "claude-opus-5-5", "gpt-5-6-sol", "claude-opus-5", "claude-fable-5"];
   state.models = [...models.values()].sort((a, b) => (order.indexOf(a.id) < 0 ? 99 : order.indexOf(a.id)) - (order.indexOf(b.id) < 0 ? 99 : order.indexOf(b.id)) || a.name.localeCompare(b.name));
   const setStat = (key, value) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((node) => { node.textContent = formatCount(value); });
   setStat("benches", state.benches.length);
@@ -413,6 +413,10 @@ const renderRunContext = (data) => {
     if (!path) return;
     const link = document.createElement("a"); link.href = assetURL(path); link.textContent = label; $("#bench-run-links").append(link);
   });
+  const opus = data.run_context?.["claude-opus-5-5"];
+  if (opus?.report_markdown) {
+    const link = document.createElement("a"); link.href = assetURL(opus.report_markdown); link.textContent = "Opus 5.5 run report ↗"; $("#bench-run-links").append(link);
+  }
 };
 const init = async () => {
   try {

@@ -45,13 +45,14 @@ inspected these results by eye.
 
 [Compare the models](https://lx2026.github.io/genhome3d-1280/bench.html) by shared
 reference, model, room, or category. The page contains **1,319 comparisons and
-2,854 builds**. GPT-6 Astra covers every object in the original 64-category
+2,982 builds**. GPT-6 Astra covers every object in the original 64-category
 expansion; the 39 additional comparisons preserve earlier chair, dining-table,
 and bed benchmarks.
 
 | Model | Published builds | Authoring method |
 |---|---:|---|
 | GPT-6 Astra | 1,280 | Full-library run with newly authored category helpers, parallel agents and targeted corrections |
+| Claude Opus 5.5 | 128 | First two objects of each category; one agent per object with a shared Blender kit, then a second agent's corrections |
 | GPT-5.6 Sol | 1,319 | Original builds with shared category code; model name declared by the registry |
 | Claude Opus 5 | 241 | Individual reference-led builds |
 | Claude Fable 5 | 14 | Individual reference-led builds |
@@ -73,6 +74,14 @@ The published Astra assets are the final corrected versions. Original references
 and dimensions remain fixed, while fine carving, textile structure, material
 appearance and some proportions remain approximate. No model receives a score
 or independent human-acceptance claim.
+
+Claude Opus 5.5 rebuilt the first two objects of each category (IDs ending
+-0001 and -0002) in about 86 minutes, 64 agents at a time. Each object had its
+own build script on a shared Blender kit; a second agent then compared the build
+with its picture and corrected it, and six objects had a third round. All 128
+packages pass the kit's 25 checks. The reviews were done by AI agents, not
+people, and no score is published. See
+[the run record](reports/claude-opus-5-5-2026-12-13.md) for method and limits.
 
 The historical inspection of the first 68 Opus 5 builds remains available in
 [`reports/bench-visual-qc.md`](reports/bench-visual-qc.md) and attached to the same
