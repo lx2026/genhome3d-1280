@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="GenHome3D-1280 is an open benchmark pairing 1,280 AI-generated reference images with the 3D objects built from them."
+      content="GenHome3D-1280 is an open benchmark pairing 1,280 AI-generated reference images with the 3D objects built from them. Saturated with Claude Opus 5.5."
     />
     <meta name="theme-color" content="#f7f6f2" />
     <meta property="og:title" content="GenHome3D-1280" />
@@ -47,6 +47,10 @@
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
+          <a class="status-pill" href="#opus-5-5">
+            <span class="status-dot" aria-hidden="true"></span>
+            Saturated with Claude Opus 5.5 <span aria-hidden="true">→</span>
+          </a>
           <p class="eyebrow">Open benchmark · 1,280 objects</p>
           <h1 id="hero-title">From reference image to 3D object.</h1>
           <p class="hero-intro">
@@ -88,6 +92,62 @@
         <div><strong data-stat="categories">64</strong><span>categories</span></div>
         <div><strong>20</strong><span>objects per category</span></div>
         <div><strong>CC BY 4.0</strong><span>open license</span></div>
+      </section>
+
+      <section class="saturation" id="opus-5-5" aria-labelledby="saturation-title">
+        <div class="saturation-head">
+          <div>
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Benchmark status · Saturated</p>
+            <h2 id="saturation-title">Saturated by Claude Opus&nbsp;5.5.</h2>
+          </div>
+          <div class="saturation-copy">
+            <p>
+              Claude Opus 5.5 rebuilt the first two objects of every category, 128 in all,
+              from the reference picture and declared dimensions. Every package passes all
+              25 technical checks. The differences its AI reviewers still found are mostly
+              fine surface detail, or places where the declared dimensions disagree with the
+              picture. With the Opus 5.5 series, this benchmark has little room left to tell
+              models apart, so we now consider it saturated.
+            </p>
+            <p class="saturation-note">
+              No person has reviewed these builds, and no score is published. All 128 are
+              below: open any pair in 3D and judge for yourself.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="./bench.html?model=claude-opus-5-5">Compare with other models</a>
+              <a class="button button-secondary" href="./reports/claude-opus-5-5-2026-12-13.md">Read the run report ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <dl class="saturation-facts">
+          <div><dt>Objects rebuilt</dt><dd data-opus="count">128</dd></div>
+          <div><dt>Categories</dt><dd data-opus="categories">64</dd></div>
+          <div><dt>Passed every check</dt><dd data-opus="passed">128 / 128</dd></div>
+          <div><dt>Wall time, 64 agents at once</dt><dd>86 min</dd></div>
+        </dl>
+
+        <div class="opus-toolbar">
+          <label class="select-field">
+            <span class="visually-hidden">Filter Opus 5.5 results by room</span>
+            <select id="opus-room">
+              <option value="all">All rooms</option>
+            </select>
+          </label>
+          <p class="result-count" aria-live="polite">
+            <strong id="opus-count">128</strong> Opus 5.5 results
+          </p>
+        </div>
+
+        <div id="opus-grid" class="opus-grid" aria-live="polite">
+          <p class="empty-state">Loading the Opus 5.5 results…</p>
+        </div>
+        <div class="catalog-footer">
+          <button class="button button-secondary" id="opus-more" type="button" hidden>
+            Show all 128 results
+          </button>
+          <p id="opus-shown"></p>
+        </div>
       </section>
 
       <section class="library" id="library" aria-labelledby="library-title">
@@ -170,9 +230,10 @@
           <p class="eyebrow">Model bench</p>
           <h2 id="bench-band-title">Compare the models, object by object.</h2>
           <p>
-            GPT-6 Astra now covers all 1,280 objects, alongside the original builds and
-            earlier Claude comparisons. Browse by model and category, compare each
-            result with its shared reference, and open any build in 3D.
+            GPT-6 Astra covers all 1,280 objects and Claude Opus 5.5 the first two of
+            every category, alongside the original builds and earlier Claude comparisons.
+            Browse by model and category, compare each result with its shared reference,
+            and open any build in 3D.
           </p>
           <a class="button button-primary" href="./bench.html">Explore the benchmarks</a>
         </div>
@@ -277,6 +338,37 @@
         </footer>
       </div>
     </dialog>
+
+    <template id="opus-card-template">
+      <article class="opus-card">
+        <div class="opus-images">
+          <div class="opus-image opus-reference-image">
+            <span class="image-label">Reference</span>
+            <img class="opus-reference" alt="" loading="lazy" decoding="async" />
+          </div>
+          <div class="opus-image opus-result-image">
+            <span class="image-label">Opus 5.5</span>
+            <img class="opus-preview" alt="" loading="lazy" decoding="async" />
+          </div>
+          <button class="opus-view" type="button">
+            <span class="visually-hidden">Open interactive 3D comparison</span>
+          </button>
+          <a class="opus-download" rel="ar" download>
+            <span class="visually-hidden">Download USDZ</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+        <div class="opus-body">
+          <p class="opus-category"></p>
+          <h3></h3>
+          <div class="opus-meta">
+            <span class="opus-id"></span>
+            <span class="opus-size"></span>
+            <a class="opus-compare">Compare models ↗</a>
+          </div>
+        </div>
+      </article>
+    </template>
 
     <template id="asset-card-template">
       <article class="asset-card">

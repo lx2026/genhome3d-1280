@@ -1,4 +1,6 @@
 const ASSET_PARAM = "asset";
+const OPUS_ENTRY = "claude-opus-5-5";
+const OPUS_PAGE = 16;
 
 const readBackgroundPreference = () => {
   try {
@@ -18,6 +20,10 @@ const state = {
   viewerLoad: 0,
   currentAsset: null,
   viewerBackground: readBackgroundPreference(),
+  opus: [],
+  opusFiltered: [],
+  opusVisible: OPUS_PAGE,
+  benchData: null,
 };
 
 const elements = {
@@ -49,6 +55,13 @@ const elements = {
   featuredPreview: document.querySelector("#featured-preview"),
   featuredId: document.querySelector("#featured-id"),
   featuredTitle: document.querySelector("#featured-title"),
+  viewerResultLabel: document.querySelector("#viewer-result-label"),
+  opusGrid: document.querySelector("#opus-grid"),
+  opusTemplate: document.querySelector("#opus-card-template"),
+  opusRoom: document.querySelector("#opus-room"),
+  opusCount: document.querySelector("#opus-count"),
+  opusMore: document.querySelector("#opus-more"),
+  opusShown: document.querySelector("#opus-shown"),
 };
 
 let viewerModulePromise;
@@ -71,7 +84,9 @@ const assetIdFromLocation = () =>
   new URL(window.location.href).searchParams.get(ASSET_PARAM)?.toUpperCase() || null;
 
 const findAsset = (assetId) =>
-  state.dataset?.assets.find((asset) => asset.id === assetId) || null;
+  state.dataset?.assets.find((asset) => asset.id === assetId) ||
+  state.opus.find((asset) => asset.id === assetId) ||
+  null;
 
 const urlForAsset = (asset) => {
   const url = new URL(window.location.href);
@@ -124,7 +139,10 @@ async function openViewer(asset) {
   const loadId = ++state.viewerLoad;
   state.currentAsset = asset;
   elements.viewerTitle.textContent = asset.title;
-  elements.viewerKicker.textContent = `${asset.id} · ${asset.category_label}`;
+  elements.viewerKicker.textContent = asset.model
+    ? `${asset.id} · ${asset.model} · ${asset.category_label}`
+    : `${asset.id} · ${asset.category_label}`;
+  elements.viewerResultLabel.textContent = asset.model ? `${asset.model} build` : "3D result";
   elements.viewerMeta.textContent = `${asset.id} · ${formatDimensions(
     asset.dimensions_m,
   )} · ${formatBytes(asset.file_size_bytes)}`;
@@ -284,26 +302,128 @@ async function copyObjectLink() {
   }, 1600);
 }
 
+function loadBenchData() {
+  state.benchData ||= fetch("./benchmarks.json", { cache: "no-cache" })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  return state.benchData;
+}
+
 async function loadBenchSummary() {
   const benchCount = document.querySelector('[data-stat="benches"]');
   const modelCount = document.querySelector('[data-stat="bench-models"]');
-  if (!benchCount && !modelCount) return;
-  try {
-    const response = await fetch("./benchmarks.json", { cache: "no-cache" });
-    if (!response.ok) return;
-    const document_ = await response.json();
-    const benches = document_.benches || [];
-    const models = new Set(
-      benches.flatMap((bench) => bench.entries.map((entry) => entry.model)),
-    );
-    if (benchCount) benchCount.textContent = benches.length.toLocaleString();
-    if (modelCount) modelCount.textContent = models.size.toLocaleString();
-  } catch {
+  const document_ = await loadBenchData();
+  if (!document_) {
     /* the bench teaser keeps its published defaults */
+    elements.opusShown.textContent = "The Opus 5.5 results could not be loaded. Reload the page to try again.";
+    return;
   }
+  const benches = document_.benches || [];
+  const models = new Set(
+    benches.flatMap((bench) => bench.entries.map((entry) => entry.model)),
+  );
+  if (benchCount) benchCount.textContent = benches.length.toLocaleString();
+  if (modelCount) modelCount.textContent = models.size.toLocaleString();
+  populateOpus(benches);
+}
+
+const roomOf = (asset) => asset.category_label.split(" / ")[0];
+
+function populateOpus(benches) {
+  state.opus = benches
+    .flatMap((bench) =>
+      bench.entries
+        .filter((entry) => entry.id === OPUS_ENTRY)
+        .map((entry) => ({
+          id: entry.asset_id,
+          model: entry.model,
+          title: bench.title,
+          slug: `${entry.asset_id.toLowerCase()}-${bench.id}`,
+          bench_id: bench.id,
+          reference_asset_id: bench.reference_asset_id,
+          category_path: bench.category_path,
+          category_label: bench.category_label,
+          dimensions_m: entry.dimensions_m,
+          file_size_bytes: entry.file_size_bytes,
+          preview: entry.hero,
+          reference: bench.reference,
+          download_url: entry.download_url,
+          passed: Object.values(entry.validation || {}).every((value) => value === "pass"),
+        })),
+    )
+    .sort(
+      (a, b) =>
+        a.category_path.localeCompare(b.category_path) ||
+        a.reference_asset_id.localeCompare(b.reference_asset_id),
+    );
+  if (!state.opus.length) {
+    document.querySelector("#opus-5-5")?.setAttribute("hidden", "");
+    return;
+  }
+  const set = (name, value) => {
+    const node = document.querySelector(`[data-opus="${name}"]`);
+    if (node) node.textContent = value;
+  };
+  set("count", state.opus.length.toLocaleString());
+  set("categories", new Set(state.opus.map((asset) => asset.category_path)).size.toLocaleString());
+  set("passed", `${state.opus.filter((asset) => asset.passed).length} / ${state.opus.length}`);
+  const rooms = new Map();
+  state.opus.forEach((asset) => rooms.set(roomOf(asset), (rooms.get(roomOf(asset)) || 0) + 1));
+  [...rooms.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .forEach(([room, count]) => {
+      const option = document.createElement("option");
+      option.value = room;
+      option.textContent = `${room} · ${count}`;
+      elements.opusRoom.append(option);
+    });
+  elements.opusMore.textContent = `Show all ${state.opus.length} results`;
+  applyOpusFilter();
+}
+
+function applyOpusFilter() {
+  const room = elements.opusRoom.value;
+  state.opusFiltered = state.opus.filter((asset) => room === "all" || roomOf(asset) === room);
+  state.opusVisible = room === "all" ? OPUS_PAGE : state.opusFiltered.length;
+  renderOpus();
+}
+
+function renderOpus() {
+  const fragment = document.createDocumentFragment();
+  const visible = state.opusFiltered.slice(0, state.opusVisible);
+  visible.forEach((asset) => {
+    const card = elements.opusTemplate.content.firstElementChild.cloneNode(true);
+    const reference = card.querySelector(".opus-reference");
+    const preview = card.querySelector(".opus-preview");
+    const download = card.querySelector(".opus-download");
+    const view = card.querySelector(".opus-view");
+    const compare = card.querySelector(".opus-compare");
+    card.dataset.assetId = asset.id;
+    reference.src = `./${asset.reference}`;
+    reference.alt = `${asset.title} reference image`;
+    preview.src = `./${asset.preview}`;
+    preview.alt = `${asset.title} built by ${asset.model}`;
+    view.setAttribute("aria-label", `Compare the reference and the ${asset.model} build of ${asset.title} in 3D`);
+    view.addEventListener("click", () => navigateToAsset(asset));
+    download.href = asset.download_url;
+    download.download = `${asset.slug}.usdz`;
+    download.setAttribute("aria-label", `Download the ${asset.model} build of ${asset.title} as USDZ`);
+    compare.href = `./bench.html?model=${OPUS_ENTRY}#bench-${encodeURIComponent(asset.bench_id)}`;
+    compare.setAttribute("aria-label", `Compare ${asset.title} across models`);
+    card.querySelector(".opus-category").textContent = asset.category_label;
+    card.querySelector("h3").textContent = asset.title;
+    card.querySelector(".opus-id").textContent = asset.id;
+    card.querySelector(".opus-size").textContent = formatBytes(asset.file_size_bytes);
+    fragment.append(card);
+  });
+  elements.opusGrid.replaceChildren(fragment);
+  elements.opusCount.textContent = state.opusFiltered.length.toLocaleString();
+  elements.opusShown.textContent = `Showing ${visible.length} of ${state.opusFiltered.length} Opus 5.5 results`;
+  elements.opusMore.hidden = visible.length >= state.opusFiltered.length;
 }
 
 async function initialize() {
+  void loadBenchData();
   try {
     const response = await fetch("./catalog.json");
     if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
@@ -319,13 +439,17 @@ async function initialize() {
       state.dataset.asset_count.toLocaleString();
     document.querySelector('[data-stat="categories"]').textContent =
       state.dataset.category_count.toLocaleString();
-    void loadBenchSummary();
+    const benchReady = loadBenchSummary().catch((error) =>
+      console.warn("Model bench summary unavailable:", error),
+    );
     populateFilters(state.dataset);
     populateFeatured(state.dataset.assets);
     renderCards();
     updateBackgroundControl();
 
-    const requestedAsset = findAsset(assetIdFromLocation());
+    const requestedId = assetIdFromLocation();
+    if (requestedId && !findAsset(requestedId)) await benchReady;
+    const requestedAsset = findAsset(requestedId);
     if (requestedAsset) {
       history.replaceState(
         { ...(history.state || {}), assetRoute: false },
@@ -343,6 +467,11 @@ async function initialize() {
 }
 
 elements.search.addEventListener("input", applyFilters);
+elements.opusRoom.addEventListener("change", applyOpusFilter);
+elements.opusMore.addEventListener("click", () => {
+  state.opusVisible = state.opusFiltered.length;
+  renderOpus();
+});
 elements.category.addEventListener("change", applyFilters);
 elements.loadMore.addEventListener("click", () => {
   state.visible += 24;

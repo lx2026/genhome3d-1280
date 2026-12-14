@@ -168,6 +168,32 @@ test("mobile layout preserves navigation and search", async ({ page }) => {
   });
 });
 
+test("the home page reports saturation and shows all 128 Opus 5.5 results", async ({ page }) => {
+  test.setTimeout(90_000);
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto(baseURL);
+  await expect(page.locator(".status-pill")).toContainText("Saturated with Claude Opus 5.5");
+  await expect(page.locator("#saturation-title")).toContainText("Saturated");
+  await expect(page.locator(".opus-card")).toHaveCount(16);
+  await expect(page.locator('[data-opus="passed"]')).toHaveText("128 / 128");
+  await page.locator("#opus-more").click();
+  await expect(page.locator(".opus-card")).toHaveCount(128);
+  await expect(page.locator("#opus-more")).toBeHidden();
+  await page.locator("#opus-room").selectOption("Lighting");
+  await expect(page.locator(".opus-card")).toHaveCount(12);
+  const lamp = page.locator('.opus-card[data-asset-id="TLP-5001"]');
+  await expect(lamp.locator(".opus-compare")).toHaveAttribute("href", /bench\.html\?model=claude-opus-5-5#bench-aged-brass-green-glass-banker-table-lamp$/);
+  await lamp.locator(".opus-view").click();
+  await expect(page).toHaveURL(/[?&]asset=TLP-5001/);
+  await expect(page.locator("#viewer-result-label")).toHaveText("Claude Opus 5.5 build");
+  await expect.poll(() => page.locator("#asset-viewer").getAttribute("data-state"), { timeout: 60000 }).toBe("ready");
+  await page.locator("#viewer-close").click();
+  await page.goto(`${baseURL}/?asset=KTL-5001`);
+  await expect(page.locator("#viewer-title")).toHaveText("Stainless Single-Whistle Dome Kettle");
+  expect(pageErrors).toEqual([]);
+});
+
 test("benchmark coverage, categories and pages follow the selected run", async ({ page }) => {
   await page.goto(`${baseURL}/bench.html`);
   await expect(page.locator("body")).toHaveAttribute("data-benchmark-state", "ready");
